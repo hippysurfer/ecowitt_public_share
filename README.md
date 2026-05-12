@@ -1,46 +1,94 @@
-# Notice
+# Ecowitt Share — Home Assistant Custom Integration
 
-The component and platforms in this repository are not meant to be used by a
-user, but as a "blueprint" that custom component developers can build
-upon, to make more awesome stuff.
+**NOTE** - This is a very early prototype. It has been generated almost completely using AI. It almost certainly will not work for you.
 
-HAVE FUN! 😎
 
-## Why?
+Adds sensors to Home Assistant from any **publicly shared** Ecowitt weather station — no API key or account required. All you need is the 6-character **authorize code** from the share URL.
 
-This is simple, by having custom_components look (README + structure) the same
-it is easier for developers to help each other and for users to start using them.
+## How it works
 
-If you are a developer and you want to add things to this "blueprint" that you think more
-developers will have use for, please open a PR to add it :)
+The integration uses Ecowitt's own undocumented public share API:
 
-## What?
+1. `GET https://www.ecowitt.net/index/get_device_list?authorize=<CODE>` — resolves the device ID
+2. `GET https://www.ecowitt.net/index/home?device_id=<ID>&authorize=<CODE>` — fetches live sensor data
 
-This repository contains multiple files, here is a overview:
+This is the same data shown on the public share page (`https://ecowitt.net/home/share?authorize=…`).
 
-File | Purpose | Documentation
--- | -- | --
-`.devcontainer.json` | Used for development/testing with Visual Studio Code. | [Documentation](https://code.visualstudio.com/docs/remote/containers)
-`.github/ISSUE_TEMPLATE/*.yml` | Templates for the issue tracker | [Documentation](https://help.github.com/en/github/building-a-strong-community/configuring-issue-templates-for-your-repository)
-`custom_components/integration_blueprint/*` | Integration files, this is where everything happens. | [Documentation](https://developers.home-assistant.io/docs/creating_component_index)
-`CONTRIBUTING.md` | Guidelines on how to contribute. | [Documentation](https://help.github.com/en/github/building-a-strong-community/setting-guidelines-for-repository-contributors)
-`LICENSE` | The license file for the project. | [Documentation](https://help.github.com/en/github/creating-cloning-and-archiving-repositories/licensing-a-repository)
-`README.md` | The file you are reading now, should contain info about the integration, installation and configuration instructions. | [Documentation](https://help.github.com/en/github/writing-on-github/basic-writing-and-formatting-syntax)
-`requirements.txt` | Python packages used for development/lint/testing this integration. | [Documentation](https://pip.pypa.io/en/stable/user_guide/#requirements-files)
+## Installation
 
-## How?
+### Via HACS (recommended)
+1. In HACS → Integrations → ⋮ → Custom repositories
+2. Add the URL of this repo, category **Integration**
+3. Install **Ecowitt (Public Share)**
+4. Restart Home Assistant
 
-1. Create a new repository in GitHub, using this repository as a template by clicking the "Use this template" button in the GitHub UI.
-1. Open your new repository in Visual Studio Code devcontainer (Preferably with the "`Dev Containers: Clone Repository in Named Container Volume...`" option).
-1. Rename all instances of the `integration_blueprint` to `custom_components/<your_integration_domain>` (e.g. `custom_components/awesome_integration`).
-1. Rename all instances of the `Integration Blueprint` to `<Your Integration Name>` (e.g. `Awesome Integration`).
-1. Run the `scripts/develop` to start HA and test out your new integration.
+### Manual
+1. Copy the `custom_components/ecowitt_share/` folder into your HA `config/custom_components/` directory
+2. Restart Home Assistant
 
-## Next steps
+## Setup
 
-These are some next steps you may want to look into:
-- Add tests to your integration, [`pytest-homeassistant-custom-component`](https://github.com/MatthewFlamm/pytest-homeassistant-custom-component) can help you get started.
-- Add brand images (logo/icon).
-- Create your first release.
-- Share your integration on the [Home Assistant Forum](https://community.home-assistant.io/).
-- Submit your integration to [HACS](https://hacs.xyz/docs/publish/start).
+1. Go to **Settings → Devices & Services → Add Integration**
+2. Search for **Ecowitt Public Share**
+3. Enter the authorize code from your share URL
+
+   Example: for `https://www.ecowitt.net/home/share?authorize=D2H86Q`, enter `D2H86Q`
+
+4. Click **Submit** — HA will validate the code and create the sensors
+
+## Sensors created
+
+All sensors are grouped under a single device named after your weather station.
+
+| Sensor | Unit | Device Class |
+|---|---|---|
+| Outdoor Temperature | °C | temperature |
+| Outdoor Humidity | % | humidity |
+| Dew Point | °C | temperature |
+| Feels Like | °C | temperature |
+| Vapour Pressure Deficit | kPa | pressure |
+| Indoor Temperature | °C | temperature |
+| Indoor Humidity | % | humidity |
+| Indoor Dew Point | °C | temperature |
+| Indoor Feels Like | °C | temperature |
+| Relative Pressure | hPa | pressure |
+| Absolute Pressure | hPa | pressure |
+| Wind Speed | m/s | wind_speed |
+| Wind Gust | m/s | wind_speed |
+| Wind Direction | ° | — |
+| Wind Direction 10 min avg | ° | — |
+| Rain Rate | mm/h | precipitation_intensity |
+| Hourly Rainfall | mm | precipitation |
+| Event Rainfall | mm | precipitation |
+| Rainfall Last 24h | mm | precipitation |
+| Daily Rainfall | mm | precipitation |
+| Weekly Rainfall | mm | precipitation |
+| Monthly Rainfall | mm | precipitation |
+| Yearly Rainfall | mm | precipitation |
+| Solar Radiation | W/m² | irradiance |
+| UV Index | UV index | uv_index |
+| LDS CH1 Distance | mm | distance |
+
+Sensors that are not present in the station's data will show as **unavailable** rather than erroring.
+
+## Notes
+
+- **Polling interval**: 60 seconds (configurable in `const.py` via `DEFAULT_SCAN_INTERVAL`)
+- **Data availability**: Only sensors transmitted by your specific station hardware will have values
+- **Units**: Values are returned in whatever units your station is configured to use on ecowitt.net — most stations use metric (°C, hPa, mm, m/s)
+- This uses an **undocumented** endpoint. It may break if Ecowitt changes their share page internals — but it has been stable for a long time
+
+## Troubleshooting
+
+**"The authorize code was not recognised"** — Double-check the code from your share URL. It is case-sensitive.
+
+**Sensors show as unavailable after setup** — The `/index/home` endpoint returned data but the expected keys were missing. Enable debug logging to inspect the raw response:
+
+```yaml
+# configuration.yaml
+logger:
+  logs:
+    custom_components.ecowitt_share: debug
+```
+
+Then check the Home Assistant log for a line beginning `Ecowitt raw response:`.
