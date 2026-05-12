@@ -1,0 +1,12 @@
+{
+  "domain": "ecowitt_public",
+  "name": "Ecowitt (Public Share)",
+  "version": "0.1.0",
+  "config_flow": true,
+  "documentation": "https://github.com/hippysurfer/ecowitt_public_share",
+  "issue_tracker": "https://github.com/hippysurfer/ecowitt_public_share/issues",
+  "dependencies": [],
+  "codeowners": [],
+  "requirements": [],
+  "iot_class": "cloud_polling"
+}
